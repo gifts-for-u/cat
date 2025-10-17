@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>si meng ngomong sayang</title>
+    <style>
+      :root {
+        --bg: #ffe9f2; /* soft pink */
+        --ink: #2b2b2b;
+        --muted: #6b6b6b;
+        --card: #ffffff;
+        --shadow: 0 10px 30px rgba(255, 105, 150, 0.18);
+        --ring: rgba(255, 105, 150, 0.35);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, Segoe UI,
+          Roboto, Inter, Arial, sans-serif;
+        overflow: hidden; /* biar center rapi saat address bar hp */
+      }
+
+      /* hint bar */
+      .hint {
+        position: fixed;
+        top: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #fff;
+        color: var(--muted);
+        padding: 8px 12px;
+        border-radius: 100px;
+        box-shadow: var(--shadow);
+        font-size: 12px;
+        z-index: 5;
+        user-select: none;
+      }
+
+      .hint-text {
+        margin: 0;
+        text-align: center;
+      }
+
+      /* stage */
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 72px 16px 24px; /* kasih ruang untuk hint dan bubble */
+      }
+
+      .wrap {
+        position: relative;
+        width: min(88vw, 520px);
+        aspect-ratio: 1 / 1;
+        display: grid;
+        place-items: center;
+      }
+
+      /* cat image */
+      .cat {
+        max-width: 80%;
+        max-height: 80%;
+        object-fit: contain;
+        user-select: none;
+        -webkit-user-drag: none;
+        transition: transform 0.12s ease;
+        filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.12));
+      }
+      .cat.pressed {
+        transform: scale(0.95);
+      }
+
+      /* bubble */
+      .bubble {
+        position: absolute;
+        top: 6%;
+        right: 4%;
+        max-width: 70%;
+        background: var(--card);
+        color: var(--ink);
+        padding: 12px 14px;
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        font-size: 14px;
+        transform-origin: bottom left;
+        opacity: 0;
+        transform: translateY(-10px) scale(0.98);
+        transition: opacity 0.18s ease, transform 0.18s ease;
+      }
+      .bubble.show {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+
+      /* tail */
+      .bubble::after {
+        content: "";
+        position: absolute;
+        left: 14px;
+        bottom: -10px;
+        width: 18px;
+        height: 18px;
+        background: var(--card);
+        transform: rotate(45deg);
+        box-shadow: 4px 4px 12px rgba(0, 0, 0, 0.05);
+      }
+
+      /* footer text */
+      .cta {
+        position: fixed;
+        bottom: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #2b2b2b;
+        color: #fff;
+        padding: 12px 16px;
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+        font-weight: 600;
+        font-size: 14px;
+        user-select: none;
+      }
+
+      /* responsive tweaks */
+      @media (max-height: 660px) {
+        .wrap {
+          aspect-ratio: auto;
+          height: 70vh;
+        }
+        .cat {
+          max-height: 70vh;
+        }
+        .bubble {
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="hint">
+      <p class="hint-text">klik layarnya biar si meng ngomong sayang</p>
+    </div>
+
+    <main
+      class="stage"
+      id="stage"
+      aria-label="ilustrasi kucing dengan bubble chat"
+    >
+      <div class="wrap">
+        <img id="cat" class="cat" src="cat-1.png" alt="kucing imut" />
+        <div id="bubble" class="bubble" role="status" aria-live="polite"></div>
+      </div>
+    </main>
+
+    <div class="cta">nanti cerita di call ya nanti malem❣️</div>
+
+    <script>
+      // urutan gambar + teks sesuai brief kamu
+      const STEPS = [
+        { img: "cat-2.png", text: "halo sayang akuu" },
+        { img: "cat-1.png", text: "ini mamas hehehe" },
+        { img: "cat-3.png", text: "lho ko kamu keliatan sedihh sayangg" },
+        {
+          img: "cat-4.png",
+          text: "sayang banyak pikiran banget yaa sampe sedih gituu",
+        },
+        {
+          img: "cat-5.png",
+          text: "sayang aku mikirin apa aja emang sampe penuh gituu",
+        },
+        {
+          img: "cat-5.png",
+          text: "nanti cerita yaa sayangg, jangan dibawa semnua bebannyaa",
+        },
+        {
+          img: "cat-4.png",
+          text: "mamas gamau kamu nanggung beban sendiriann",
+        },
+        { img: "cat-5.png", text: "nanti cerita sama mamas yaa sayangg" },
+        { img: "cat-6.png", text: "mamas sayang kamuu banya banyaaa" },
+        { img: "cat-1.png", text: "mamas pulang dulu yaa sayangg" },
+        { img: "cat-7.png", text: "love u sayangg akuu❣️" },
+      ];
+
+      const imgEl = document.getElementById("cat");
+      const bubble = document.getElementById("bubble");
+      const stage = document.getElementById("stage");
+
+      // preload supaya ganti gambar mulus
+      (function preload() {
+        const list = [
+          "cat-1.png",
+          "cat-2.png",
+          "cat-3.png",
+          "cat-4.png",
+          "cat-5.png",
+          "cat-6.png",
+          "cat-7.png",
+        ];
+        list.forEach((src) => {
+          const i = new Image();
+          i.src = src;
+        });
+      })();
+
+      let step = -1; // belum ada bubble saat awal
+
+      function showStep(n) {
+        const s = STEPS[n];
+        if (!s) return;
+        imgEl.src = s.img;
+        bubble.textContent = s.text;
+        bubble.classList.add("show");
+      }
+
+      // klik di mana saja untuk lanjut step
+      function handleAdvance() {
+        step = Math.min(step + 1, STEPS.length - 1);
+        showStep(step);
+      }
+
+      // animasi tekan (shrink) saat pointer down di mana saja
+      function press() {
+        imgEl.classList.add("pressed");
+      }
+      function release() {
+        imgEl.classList.remove("pressed");
+      }
+
+      // pointer events (lebih stabil di mobile)
+      stage.addEventListener("pointerdown", press);
+      stage.addEventListener("pointerup", (e) => {
+        release();
+        handleAdvance();
+      });
+      stage.addEventListener("pointercancel", release);
+      stage.addEventListener("pointerleave", release);
+
+      // aksesibilitas: tekan Enter/Space juga bisa
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          press();
+        }
+      });
+      window.addEventListener("keyup", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          release();
+          handleAdvance();
+        }
+      });
+
+      // posisi awal: bubble disembunyikan
+      bubble.classList.remove("show");
+    </script>
+  </body>
+</html>
